@@ -20,7 +20,7 @@ parses YouTube transcripts. MIT-licensed.
 |---|---|
 | Install | `bash install.sh` — idempotent, re-run any time; `--with-deno`, `--help` |
 | Uninstall | `bash uninstall.sh` — `--dry-run`, `--purge`, `--all-hosts` |
-| Tests | run each file directly, e.g. `venv/bin/python tests/test_validation.py` |
+| Tests | run each file with this machine's venv, e.g. `"venv-$(uname -n)/bin/python" tests/test_validation.py` (under `~/.local/share/ytdlp-gui/` on a shared mount) |
 
 `install-desktop.sh` is a compatibility shim that execs `install.sh`; the
 installer is the real entry point. It detects the host package manager
@@ -33,10 +33,7 @@ directly, and `run()` exits non-zero on failure so it works as a gate.
 
 ## Verification boundary
 
-The GUI is host-verified. This environment has no display: nothing about
-layout, scaling, or interaction can be claimed as working from here. The
-headless-testable surface is the reason `config.py` deliberately imports no
-CustomTkinter — keep that module pure so it stays testable.
+The GUI is host-verified. The headless-testable surface is the reason `config.py` deliberately imports no CustomTkinter — keep that module pure so it stays testable.
 
 ## Gotchas
 

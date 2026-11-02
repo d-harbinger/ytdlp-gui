@@ -193,4 +193,4 @@ Two environment variables override the automatic behavior:
 
 ## License
 
-MIT# ytdlp-gui
+MIT
