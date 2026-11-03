@@ -210,13 +210,10 @@ class YtDlpGUI(ctk.CTk):
                 self._apply_engine_status(
                     deno, self._deno_label, self._deno_update_btn, 3)
                 self._engine_check_btn.configure(state="normal", text="Check for updates")
+                verdict, color = updater.check_verdict(status, deno)
+                self._engine_check_result.configure(text=verdict, text_color=color)
+                self._engine_check_result.grid()
                 message = f"{status.summary()} · {deno.summary()}"
-                if status.error or deno.error:
-                    color = "red"
-                elif status.behind or deno.behind or deno.too_old:
-                    color = "orange"
-                else:
-                    color = "green"
                 self._set_status(message, color=color)
                 self._log_append(f"Update check: {message}")
 
@@ -399,6 +396,16 @@ class YtDlpGUI(ctk.CTk):
             command=self._run_engine_check
         )
         self._engine_check_btn.grid(row=0, column=4, padx=(16, 0), sticky="w")
+        # The answer to that button, directly under it: the status line is
+        # below the fold at the default window size, so the answer has to be
+        # where the click was. Its own row, ending at the button's right edge:
+        # the fullest first row already uses the width, so a cell beside the
+        # button would clip.
+        self._engine_check_result = ctk.CTkLabel(
+            engine_f, text="", font=ctk.CTkFont(size=11), height=16
+        )
+        self._engine_check_result.grid(row=1, column=0, columnspan=5, sticky="e")
+        self._engine_check_result.grid_remove()
 
         # ── UI Scale control (persists to config) ──
         scale_f = ctk.CTkFrame(hdr_f, fg_color="transparent")

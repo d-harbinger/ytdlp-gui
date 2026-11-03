@@ -98,10 +98,7 @@ result — including a failure — is written to the status line and the log. Th
 new version takes effect at the next launch, because the old one is already
 loaded into the running process.
 
-To ask at any time, press **Check for updates** at the end of that row. It
-asks immediately, ignoring the once-a-day limit, and writes the answer for both
-engines to the status line and the log — including "current", so a check that
-finds nothing still visibly happened.
+To ask at any time, press **Check for updates** at the end of that row. It asks immediately, ignoring the once-a-day limit, and answers directly under the button with a short verdict and the time of the check ("Up to date · checked 14:32", "Update available", "Update check failed"), so a check that finds nothing still visibly happened and a repeated one is told apart from the last. The full answer for both engines also goes to the status line and the log.
 
 To switch the daily question off, add this to `~/.config/ytdlp-gui/settings.conf`:
 

@@ -7,6 +7,7 @@ that fails for reasons that have nothing to do with this code.
 import os
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -211,6 +212,56 @@ def upgrade_covers_every_scraping_dependency():
     cmd = _captured_upgrade_command()
     assert "yt-dlp[default]" in cmd
     assert "youtube-transcript-api" in cmd
+
+
+# ── The answer to Check for updates ───────────────────────────────────────────
+# Shown beside the button that asked, so it has to be short and has to change
+# on every click: the time is what tells a second identical answer from none.
+_NOON = time.mktime((2026, 11, 2, 12, 5, 0, 0, 0, -1))
+
+
+def _ytdlp(**kw):
+    return updater.UpdateStatus(installed="2026.10.26", latest="2026.10.26", **kw)
+
+
+def _deno(**kw):
+    kw.setdefault("installed", "2.9.8")
+    return updater.UpdateStatus(name="deno", minimum="2.3.0", latest="2.9.8", **kw)
+
+
+@case
+def verdict_when_both_engines_are_current():
+    assert updater.check_verdict(_ytdlp(), _deno(), now=_NOON) == (
+        "Up to date · checked 12:05", "green")
+
+
+@case
+def verdict_when_one_engine_is_behind():
+    behind = updater.UpdateStatus(installed="2026.08.19", latest="2026.10.26")
+    assert updater.check_verdict(behind, _deno(), now=_NOON) == (
+        "Update available · checked 12:05", "orange")
+
+
+@case
+def verdict_failure_outranks_an_available_update():
+    behind = updater.UpdateStatus(installed="2026.08.19", latest="2026.10.26")
+    failed = updater.UpdateStatus(installed="2.9.8", name="deno", error="URLError")
+    text, color = updater.check_verdict(behind, failed, now=_NOON)
+    assert text == "Update check failed · checked 12:05" and color == "red"
+
+
+@case
+def verdict_does_not_call_a_missing_deno_up_to_date():
+    text, color = updater.check_verdict(_ytdlp(), _deno(installed=""), now=_NOON)
+    assert text == "deno is not installed · checked 12:05" and color == "orange"
+
+
+@case
+def verdict_flags_a_deno_below_the_floor():
+    old = updater.UpdateStatus(installed="2.1.0", name="deno", minimum="2.3.0",
+                               upgradable=False)
+    text, color = updater.check_verdict(_ytdlp(), old, now=_NOON)
+    assert text == "deno needs an update · checked 12:05" and color == "orange"
 
 
 @case

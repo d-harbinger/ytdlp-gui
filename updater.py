@@ -112,6 +112,29 @@ class UpdateStatus:
         return f"{self.name} {self.installed}"
 
 
+def check_verdict(ytdlp: UpdateStatus, deno: UpdateStatus, now: float = None) -> tuple:
+    """(text, color) answering a click on Check for updates, in a few words.
+
+    The engine labels beside it carry the versions; this says what the click
+    found, and when, so a second identical answer still visibly arrives.
+    """
+    stamp = time.strftime("%H:%M", time.localtime(now))
+    statuses = (ytdlp, deno)
+    if any(s.error for s in statuses):
+        text, color = "Update check failed", "red"
+    elif any(s.behind for s in statuses):
+        text, color = "Update available", "orange"
+    elif any(not s.installed for s in statuses):
+        missing = next(s for s in statuses if not s.installed)
+        text, color = f"{missing.name} is not installed", "orange"
+    elif any(s.too_old for s in statuses):
+        old = next(s for s in statuses if s.too_old)
+        text, color = f"{old.name} needs an update", "orange"
+    else:
+        text, color = "Up to date", "green"
+    return f"{text} · checked {stamp}", color
+
+
 def parse_version(v: str) -> tuple:
     """Order two yt-dlp versions.
 
