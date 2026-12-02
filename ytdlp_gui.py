@@ -302,22 +302,31 @@ class YtDlpGUI(ctk.CTk):
             self._active.join(timeout=3)
         self.destroy()
 
-    # ── FIX: Linux/X11 mouse wheel scrolling ─────────────────────────────────
-    # X11 fires <Button-4> (up) / <Button-5> (down) instead of <MouseWheel>.
-    # CTkScrollableFrame only binds <MouseWheel>, so scrolling is dead on Linux.
+    # ── FIX: Linux/X11 mouse wheel and touchpad scrolling ────────────────────
+    # The X server reports wheel and touchpad scrolling as buttons 4 and 5.
+    # Tk 8.6 passes them on as <Button-4>/<Button-5>; Tk 9 turns them into
+    # <MouseWheel> with delta ±120 and never fires <Button-4>/<Button-5>.
+    # CTkScrollableFrame binds only the Button-4/5 form on Linux, so on Tk 9
+    # nothing scrolled. Bind both forms: each Tk version fires exactly one.
+    # Windows and macOS are left to CTkScrollableFrame's own <MouseWheel>.
     # bind_all catches events from any child widget inside the scroll area.
     def _bind_x11_scroll(self):
+        if self.tk.call("tk", "windowingsystem") != "x11":
+            return
         canvas = self._scroll._parent_canvas
-        self.bind_all(
-            "<Button-4>",
-            lambda e: canvas.yview_scroll(-3, "units"),
-            add="+"
-        )
-        self.bind_all(
-            "<Button-5>",
-            lambda e: canvas.yview_scroll(3, "units"),
-            add="+"
-        )
+
+        def _scroll(event):
+            if event.num == 4 or (event.num not in (4, 5) and event.delta > 0):
+                step = -3
+            elif event.num == 5 or event.delta < 0:
+                step = 3
+            else:
+                return
+            if canvas.yview() != (0.0, 1.0):   # content fits: nothing to scroll
+                canvas.yview_scroll(step, "units")
+
+        for sequence in ("<Button-4>", "<Button-5>", "<MouseWheel>"):
+            self.bind_all(sequence, _scroll, add="+")
 
     # ═══════════════════════════════════════════════════════════════════════════
     # UI Construction
